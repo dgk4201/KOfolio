@@ -1044,6 +1044,24 @@ function showHelp() {
   );
   showPanel('Use KOfolio on iOS', panel);
 }
+function showReadme() {
+  const panel = el('div');
+  const actions = el('div', 'menu-list');
+  actions.append(
+    button('View on GitHub', 'menu-action', () => {
+      window.open('https://github.com/dgk4201/kofolio', '_blank', 'noopener,noreferrer');
+    }, 'books'),
+    button('Back to Reading options', 'menu-action', showMore)
+  );
+  panel.append(
+    el('p', '', 'KOfolio is a lightweight, browser-based e-book reader inspired by KOReader, built for iPhone, iPad, and desktop browsers—with no App Store install, jailbreaking, or sideloading required.'),
+    el('p', '', '100% client-side: your books, reading progress, bookmarks, and preferences stay locally in your browser with no accounts, servers, or tracking.'),
+    el('p', '', 'Quick start on iOS: open KOfolio in Safari, tap Share → Add to Home Screen, and import your EPUB, PDF, or TXT files.'),
+    el('p', '', 'Shared freely “as-is” under the MIT License with no active customer support. Pull requests and forks are welcome.'),
+    actions
+  );
+  showPanel('Read Me', panel);
+}
 function showMore() {
   if (!book) return;
   const menu = el('div', 'menu-list');
@@ -1056,7 +1074,8 @@ function showMore() {
     button('Table of contents', 'menu-action', () => reveal('contents'), 'list'),
     button('Bookmarks and highlights', 'menu-action', () => reveal('saved'), 'mark'),
     button('Focus mode', 'menu-action', toggleFocus, 'expand'),
-    button('Add to Home Screen', 'menu-action', showHelp, 'device')
+    button('Add to Home Screen', 'menu-action', showHelp, 'device'),
+    button('Read Me', 'menu-action', showReadme, 'books')
   );
   if (book.source) {
     menu.append(button('View Project Gutenberg edition', 'menu-action', () => {

@@ -413,3 +413,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .restore-samples-btn { margin-top: 10px; width: 100%; justify-content: center; }
+
+.sync-panel { display: grid; gap: 16px; }
+.sync-section { display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.sync-heading { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink); }
+.sync-input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; }
+.sync-status { margin: 2px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }

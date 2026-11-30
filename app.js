@@ -1,10 +1,11 @@
-import { createPdfTextLayer, importBook, pdfDocument, pdfMetadata } from './formats.js?v=7';
+import { createPdfTextLayer, importBook, pdfDocument, pdfMetadata } from './formats.js?v=8';
 import { countSectionPages, currentPage, firstVisibleText, measurePagedSection, pagedIndexAt, pageMetrics, pageOffset, setSpreadGeometry, spreadMetrics, textRectAt } from './pagination.js?v=9';
 import { applyReaderSettings, defaults as defaultSettings, directionFor, settingsPanel } from './reader-settings.js?v=9';
 import { styleReadingSection } from './epub-style.js';
 import { detectCrop, manualCrop, pdfPageLayout, pdfTextParagraphs } from './pdf-layout.js';
 import { lookup, sayWord, selectedWord } from './dictionary.js?v=4';
 import { getBooks, getFonts, loadState, putBook, putFont, removeBook, removeFont, writeState } from './storage.js?v=7';
+import { bookSyncKey, kosyncPull, kosyncPush } from './sync.js?v=1';
 
 const $ = id => document.getElementById(id);
 const refs = Object.fromEntries([
@@ -314,6 +315,27 @@ function scalarProgress() {
   const current = sections[position.chapter];
   const fraction = position.chapter === sections.length - 1 && !withinPage() && sections.length > 1 ? 1 : position.fraction;
   return (preceding + (current?.weight || 0) * fraction) / book.totalWeight;
+}
+function jumpToPercentage(pct) {
+  if (!book) return;
+  const clamped = clamp(Number(pct) || 0, 0, 1);
+  if (book.type === 'pdf') {
+    goToChapter(Math.round(clamped * Math.max(1, book.pages - 1)), 0);
+    return;
+  }
+  const sections = book.chapters || [];
+  if (!sections.length) return;
+  const targetWeight = clamped * (book.totalWeight || 1);
+  let acc = 0;
+  for (let i = 0; i < sections.length; i++) {
+    const w = sections[i].weight || 1;
+    if (acc + w >= targetWeight || i === sections.length - 1) {
+      const frac = clamp((targetWeight - acc) / w, 0, 1);
+      goToChapter(i, frac);
+      return;
+    }
+    acc += w;
+  }
 }
 function locationLabel() {
   const part = book?.type === 'pdf' ? 'Page' : book?.type === 'epub' ? 'Section' : 'Chapter';
@@ -1062,6 +1084,152 @@ function showReadme() {
   );
   showPanel('Read Me', panel);
 }
+
+const SYNC_STORAGE_KEY = 'kofolio-sync-config';
+function loadSyncConfig() {
+  try {
+    return JSON.parse(localStorage.getItem(SYNC_STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+function saveSyncConfig(cfg) {
+  localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(cfg));
+}
+function getDeviceId() {
+  let id = localStorage.getItem('kofolio-device-id');
+  if (!id) {
+    id = crypto.randomUUID().slice(0, 12);
+    localStorage.setItem('kofolio-device-id', id);
+  }
+  return id;
+}
+
+function showSync() {
+  if (!book) return;
+  const cfg = loadSyncConfig();
+  const container = el('div', 'sync-panel');
+  const currentPct = scalarProgress();
+  const pctLabel = Math.round(currentPct * 100) + '%';
+
+  const quickCard = el('div', 'sync-section');
+  const quickTitle = el('h3', 'sync-heading', 'Quick Device Handoff (No Server Needed)');
+  const quickDesc = el('p', '', `Current position: ${pctLabel}. Share or copy this link to jump straight to the furthest page on your iPhone or iPad.`);
+  const shareBtn = button('Share / Copy Sync Link', 'menu-action', async () => {
+    const key = bookSyncKey(book, 'auto');
+    const syncUrl = `${location.origin}${location.pathname}#sync=${encodeURIComponent(key)}&p=${currentPct.toFixed(4)}&t=${encodeURIComponent(book.title)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${book.title} (${pctLabel})`, url: syncUrl });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(syncUrl);
+      toast(`Copied sync link (${pctLabel})`);
+    } catch {
+      prompt('Copy this sync link:', syncUrl);
+    }
+  }, 'mark');
+  quickCard.append(quickTitle, quickDesc, shareBtn);
+
+  const cloudCard = el('div', 'sync-section');
+  const cloudTitle = el('h3', 'sync-heading', 'KOReader Cloud Sync (Furthest Page)');
+  const serverInput = el('input', 'sync-input');
+  serverInput.type = 'url';
+  serverInput.placeholder = 'https://sync.koreader.rocks';
+  serverInput.value = cfg.server || 'https://sync.koreader.rocks';
+
+  const userInput = el('input', 'sync-input');
+  userInput.type = 'text';
+  userInput.placeholder = 'Username';
+  userInput.value = cfg.username || '';
+
+  const passInput = el('input', 'sync-input');
+  passInput.type = 'password';
+  passInput.placeholder = 'Password';
+  passInput.value = cfg.password || '';
+
+  const matchSelect = el('select', 'control-select');
+  matchSelect.innerHTML = '<option value="auto">Auto (File hash, or Title)</option><option value="binary">File hash (KOReader Binary)</option><option value="title">Title &amp; Author</option>';
+  matchSelect.value = cfg.matchMode || 'auto';
+
+  const statusMsg = el('p', 'sync-status', '');
+
+  const syncBtn = button('Sync to Furthest Page', 'menu-action', async () => {
+    const server = serverInput.value.trim() || 'https://sync.koreader.rocks';
+    const username = userInput.value.trim();
+    const password = passInput.value;
+    const matchMode = matchSelect.value;
+    if (!username || !password) {
+      statusMsg.textContent = 'Enter your username and password first.';
+      return;
+    }
+    saveSyncConfig({ server, username, password, matchMode });
+    syncBtn.disabled = true;
+    statusMsg.textContent = 'Checking sync server…';
+    try {
+      const docKey = bookSyncKey(book, matchMode);
+      const localPct = scalarProgress();
+      const remote = await kosyncPull({ server, username, password, document: docKey });
+      const remotePct = remote ? clamp(remote.percentage, 0, 1) : 0;
+      if (remote && remotePct > localPct + 0.002) {
+        refs.panel.close();
+        jumpToPercentage(remotePct);
+        toast(`Synced forward to ${Math.round(remotePct * 100)}%`);
+      } else if (localPct > remotePct + 0.002 || !remote) {
+        await kosyncPush({ server, username, password, document: docKey, percentage: localPct, deviceId: getDeviceId() });
+        statusMsg.textContent = `Saved ${Math.round(localPct * 100)}% to sync server.`;
+        toast(`Pushed ${Math.round(localPct * 100)}% to sync`);
+      } else {
+        statusMsg.textContent = `Already in sync at ${Math.round(localPct * 100)}%.`;
+      }
+    } catch (err) {
+      statusMsg.textContent = 'Could not reach sync server from the browser (CORS may block sync.koreader.rocks without a proxy). Use Quick Device Handoff above or a CORS-enabled KOSync URL.';
+    } finally {
+      syncBtn.disabled = false;
+    }
+  }, 'books');
+
+  const backBtn = button('Back to Reading options', 'menu-action', showMore);
+  cloudCard.append(cloudTitle, serverInput, userInput, passInput, matchSelect, syncBtn, statusMsg);
+  container.append(quickCard, cloudCard, backBtn);
+  showPanel('Sync progress', container);
+}
+
+function applySyncHash() {
+  if (!location.hash.startsWith('#sync=')) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const key = params.get('sync') || '';
+  const pct = parseFloat(params.get('p'));
+  const title = (params.get('t') || '').trim().toLowerCase();
+  if (Number.isNaN(pct)) return;
+  const match = books.find(b => bookSyncKey(b, 'auto') === key) ||
+    books.find(b => (b.title || '').trim().toLowerCase() === title);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!match) {
+    toast('Import this book first to sync its page.');
+    return;
+  }
+  const openAndJump = () => {
+    const cur = scalarProgress();
+    if (pct > cur + 0.002) {
+      jumpToPercentage(pct);
+      toast(`Synced forward to ${Math.round(pct * 100)}%`);
+    } else {
+      toast(`Already at or past ${Math.round(pct * 100)}% (${Math.round(cur * 100)}%)`);
+    }
+  };
+  if (book?.id !== match.id) {
+    openBook(match).then(openAndJump);
+  } else {
+    openAndJump();
+  }
+}
+window.addEventListener('hashchange', applySyncHash);
+
 function showMore() {
   if (!book) return;
   const menu = el('div', 'menu-list');
@@ -1073,6 +1241,7 @@ function showMore() {
     button('Dictionary', 'menu-action', () => showDictionary(), 'dictionary'),
     button('Table of contents', 'menu-action', () => reveal('contents'), 'list'),
     button('Bookmarks and highlights', 'menu-action', () => reveal('saved'), 'mark'),
+    button('Sync progress', 'menu-action', showSync, 'books'),
     button('Focus mode', 'menu-action', toggleFocus, 'expand'),
     button('Add to Home Screen', 'menu-action', showHelp, 'device'),
     button('Read Me', 'menu-action', showReadme, 'books')
@@ -1659,6 +1828,7 @@ async function start() {
   const personalBooks = savedBooks.filter(item => !item.removedSample).sort((a, b) => a.imported - b.imported);
   books = [...samples, ...personalBooks].map(indexBook);
   renderSidebar();
+  applySyncHash();
   await openBook(books.find(item => item.id === persisted.active) || books[0]);
   if (imported.status === 'rejected') toast('The on-device library is unavailable in this browser session.');
   else if (classics.status === 'rejected') toast('The bundled books could not be loaded.');

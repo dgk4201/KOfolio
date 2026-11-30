@@ -1,6 +1,6 @@
-const CACHE = 'folio-reader-v13';
+const CACHE = 'folio-reader-v14';
 const shell = [
-  './index.html', './style.css?v=11', './app.js?v=13', './formats.js?v=7', './storage.js?v=7', './manifest.webmanifest?v=8',
+  './index.html', './style.css?v=12', './app.js?v=14', './formats.js?v=8', './storage.js?v=7', './manifest.webmanifest?v=8',
   './pagination.js?v=9', './reader-settings.js?v=9', './epub-style.js', './pdf-layout.js', './dictionary.js?v=4',
   './assets/classics.json', './assets/icon-192.png', './assets/icon-512.png',
   './assets/newsreader.woff2', './assets/dm-sans.woff2',

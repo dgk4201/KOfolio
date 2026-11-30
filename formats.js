@@ -1,4 +1,5 @@
 import { parseBookStyle, parseInlineBookStyle } from './epub-style.js';
+import { koreaderPartialMd5 } from './sync.js?v=1';
 
 const decoder = new TextDecoder();
 const htmlTags = new Set('a abbr article aside b blockquote br caption cite code dd del div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img li ol p pre q rp rt ruby s section small span strong sub sup table tbody td th thead tr u ul'.split(' '));
@@ -270,5 +271,6 @@ export async function importBook(file) {
     await doc.destroy();
     result = { type: 'pdf', title: metadata.title || filename, author: metadata.author || '', file, pages };
   }
-  return { ...result, filename: file.name, id: crypto.randomUUID(), imported: Date.now() };
+  const syncHash = koreaderPartialMd5(await file.arrayBuffer());
+  return { ...result, syncHash, filename: file.name, id: crypto.randomUUID(), imported: Date.now() };
 }

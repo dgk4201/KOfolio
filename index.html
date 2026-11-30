@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f4ed">
+  <meta name="description" content="A quiet, offline-friendly ebook reader for iPhone and iPad.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KOfolio">
+  <link rel="manifest" href="manifest.webmanifest?v=8">
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="style.css?v=11">
+  <title>KOfolio · Pocket reader</title>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 6.1c-2.8-2.2-5.8-2.7-9-1.7v13.9c3.2-.9 6.2-.4 9 1.8 2.8-2.2 5.8-2.7 9-1.8V4.4c-3.2-1-6.2-.5-9 1.7Zm0 0v14"/><path d="M6.5 8a6.6 6.6 0 0 1 2.4.6m-2.4 3a6.6 6.6 0 0 1 2.4.6"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14"/></symbol>
+    <symbol id="i-books" viewBox="0 0 24 24"><rect x="4" y="4.5" width="4.5" height="15" rx="1"/><path d="M12 5v14m3.5-14 4.5 13.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 5.5C6 4.7 6.7 4 7.5 4h9c.8 0 1.5.7 1.5 1.5V20l-6-4-6 4V5.5Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4 4"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-dictionary" viewBox="0 0 24 24"><path d="M5 19a2.5 2.5 0 0 1 2.5-2.5H19M8.5 4h10a.5.5 0 0 1 .5.5V21H7.5A2.5 2.5 0 0 1 5 18.5V7a3 3 0 0 1 3-3Z"/><path d="m9 13 2.5-5 2.5 5m-4.2-1.4h3.4"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4.5 9h3.2l4.8-4v14l-4.8-4H4.5zM15.7 8.5a5 5 0 0 1 0 7m2.5-9.4a8.5 8.5 0 0 1 0 11.8"/></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M11 17.5h2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.5h16m-13 0 1 13h8l1-13M9 6.5V4h6v2.5m-4.8 3v6m3.6-6v6"/></symbol>
+  </svg>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <button id="toggle-sidebar" class="icon-btn sidebar-toggle" type="button" aria-label="Toggle library" aria-controls="sidebar" aria-expanded="true" title="Toggle library">
+          <svg class="icon"><use href="#i-sidebar"/></svg>
+        </button>
+        <button id="brand" class="brand" type="button" aria-label="KOfolio library">
+          <span class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></span>
+          <span>KOfolio</span>
+        </button>
+      </div>
+      <div class="current-title"><span id="top-title">Alice’s Adventures in Wonderland</span><span id="top-author">Lewis Carroll</span><span id="top-reading-progress" hidden></span></div>
+      <div class="top-actions" aria-label="Reading tools">
+        <button class="icon-btn" id="search-button" aria-label="Search this book" title="Search this book"><svg class="icon"><use href="#i-search"/></svg></button>
+        <button class="icon-btn type-button" id="type-button" aria-label="Reading settings" title="Reading settings">Aa</button>
+        <button class="icon-btn" id="bookmark-button" aria-label="Bookmark this page" title="Bookmark this page" aria-pressed="false"><svg class="icon"><use href="#i-mark"/></svg></button>
+        <span class="toolbar-divider"></span>
+        <button class="icon-btn" id="more-button" aria-label="More reading options" title="More reading options"><svg class="icon"><use href="#i-more"/></svg></button>
+      </div>
+    </header>
+    <div class="workspace">
+      <button class="scrim" id="scrim" type="button" aria-label="Close library"></button>
+      <aside class="sidebar" id="sidebar" aria-label="Library">
+        <div class="sidebar-inner">
+          <div class="sidebar-heading">
+            <h1>Library</h1>
+            <button id="import-small" class="icon-btn import-small" aria-label="Import books" title="Import books"><svg class="icon"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Library views">
+            <button id="tab-books" type="button" role="tab" aria-selected="true" aria-controls="sidebar-content" data-tab="books">Books</button>
+            <button id="tab-contents" type="button" role="tab" aria-selected="false" aria-controls="sidebar-content" data-tab="contents">Contents</button>
+            <button id="tab-saved" type="button" role="tab" aria-selected="false" aria-controls="sidebar-content" data-tab="saved">Saved</button>
+          </div>
+          <div class="sidebar-content" id="sidebar-content" role="tabpanel" aria-labelledby="tab-books"></div>
+          <div class="sidebar-bottom">
+            <button id="import-button" class="import-button"><svg class="icon"><use href="#i-plus"/></svg> Import books</button>
+            <p><svg class="icon"><use href="#i-device"/></svg> Stored on this device</p>
+          </div>
+        </div>
+      </aside>
+      <main class="main" id="main">
+        <div id="reader" class="reader" data-flow="paged" tabindex="0" aria-label="Book page">
+          <article id="typeset" class="typeset" lang="en">
+            <header class="chapter-heading">
+              <p class="chapter-label">CHAPTER I</p>
+              <h2>Down the Rabbit-Hole</h2>
+              <div class="ornament" aria-hidden="true"><span></span></div>
+            </header>
+            <p class="opening">Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice, “without pictures or conversations?”</p>
+            <p>So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.</p>
+          </article>
+          <article id="pdf-reflow" class="typeset" hidden></article>
+          <div id="pdf-view" class="pdf-view" hidden>
+            <div id="pdf-page"><canvas id="pdf-canvas" aria-label="PDF page"></canvas></div>
+            <p id="pdf-status" role="status"></p>
+          </div>
+        </div>
+        <div id="status-strip" class="status-strip">
+          <section id="reading-status" class="status-details" aria-label="Reading status">
+            <div class="status-book">
+              <div class="status-title-line"><span id="status-title">Alice’s Adventures in Wonderland</span><span id="status-chapter">, Chapter 1 of 12</span></div>
+              <span id="status-author">Lewis Carroll</span>
+            </div>
+            <div class="status-location">
+              <span id="status-page">Page … / …</span>
+              <span id="status-finished">0% finished</span>
+            </div>
+          </section>
+          <button id="status-toggle" type="button" aria-label="Hide reading status" aria-controls="reading-status" aria-expanded="true"><span class="status-grip" aria-hidden="true"></span></button>
+        </div>
+        <button id="focus-exit" class="icon-btn focus-exit" type="button" aria-label="Exit focus mode" title="Exit focus mode" hidden><svg class="icon"><use href="#i-expand"/></svg></button>
+      </main>
+    </div>
+  </div>
+  <input id="file-input" type="file" accept=".epub,.txt,.pdf,application/epub+zip,text/plain,application/pdf" multiple hidden>
+  <dialog id="panel" class="panel">
+    <div class="panel-header"><h2 id="panel-title"></h2><button id="close-panel" class="icon-btn" aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="panel-content" class="panel-content"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="app.js?v=13"></script>
+</body>
+</html>
